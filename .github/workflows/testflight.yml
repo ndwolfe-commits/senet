@@ -1,5 +1,6 @@
 # Builds the iPhone app, signs it and sends it to TestFlight.
 # Runs only when started by hand: GitHub > Actions > "Send to TestFlight" > Run workflow.
+# It always builds the `ios` branch. (This file also sits on `main` only so that GitHub shows the button.)
 #
 # Needs four secrets in this repository (Settings > Secrets and variables > Actions).
 # They are the same values as Word Burn's: one Apple key covers every app on the account.
@@ -27,6 +28,8 @@ jobs:
           for v in ASC_KEY_ID ASC_ISSUER_ID ASC_PRIVATE_KEY APPLE_TEAM_ID; do [ -n "${!v}" ] || missing="$missing $v"; done
           if [ -n "$missing" ]; then echo "::error::Missing secrets:$missing"; exit 1; fi
       - uses: actions/checkout@v4
+        with:
+          ref: ios
       - uses: actions/setup-node@v4
         with:
           node-version: 22
