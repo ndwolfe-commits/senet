@@ -2,13 +2,13 @@
 # Runs only when started by hand: GitHub > Actions > "Send to TestFlight" > Run workflow.
 # It always builds the `ios` branch. (This file also sits on `main` only so that GitHub shows the button.)
 #
-# Needs four secrets in this repository (Settings > Secrets and variables > Actions).
-# They are the same values as Word Burn's: one Apple key covers every app on the account.
-#   ASC_KEY_ID       the key's ID (10 characters)
-#   ASC_ISSUER_ID    the Issuer ID shown above the list of keys
-#   ASC_PRIVATE_KEY  the whole text of the downloaded .p8 file
-#   APPLE_TEAM_ID    the 10-character Team ID from the Membership page
+# Needs three secrets in this repository (Settings > Secrets and variables > Actions),
+# with the same names and values as Word Burn's. One Apple key covers every app on the account.
+#   ASC_KEY_ID      the key's ID
+#   ASC_ISSUER_ID   the Issuer ID shown above the list of keys
+#   ASC_KEY_P8      the whole text of the downloaded AuthKey_....p8 file
 # The key must have the Admin role, or Apple refuses to sign for the App Store.
+# The team ID is looked up from Apple, so it isn't needed as a secret.
 name: Send to TestFlight
 on:
   workflow_dispatch:
@@ -21,11 +21,10 @@ jobs:
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
-          ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
         run: |
           missing=""
-          for v in ASC_KEY_ID ASC_ISSUER_ID ASC_PRIVATE_KEY APPLE_TEAM_ID; do [ -n "${!v}" ] || missing="$missing $v"; done
+          for v in ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8; do [ -n "${!v}" ] || missing="$missing $v"; done
           if [ -n "$missing" ]; then echo "::error::Missing secrets:$missing"; exit 1; fi
       - uses: actions/checkout@v4
         with:
@@ -36,19 +35,30 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run ios
+      - name: Ask App Store Connect for the team and the app
+        id: asc
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          python3 -m pip install --quiet --user --break-system-packages pyjwt cryptography
+          team=$(python3 scripts/asc.py net.nathanwolfe.senet "Senet" | tail -1)
+          echo "team=$team" >> "$GITHUB_OUTPUT"
       - name: Put the key where Xcode can read it
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-          ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
         run: |
           mkdir -p "$RUNNER_TEMP/keys"
-          printf '%s\n' "$ASC_PRIVATE_KEY" > "$RUNNER_TEMP/keys/AuthKey_$ASC_KEY_ID.p8"
+          printf '%s\n' "$ASC_KEY_P8" > "$RUNNER_TEMP/keys/AuthKey_$ASC_KEY_ID.p8"
       - name: Build and sign
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_TEAM_ID: ${{ steps.asc.outputs.team }}
         run: |
+          set -o pipefail
           # App Store version is 1.0.<game version>; each upload gets the next build number.
           GAME=$(node -p "require('./version.json').version")
           xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
@@ -63,8 +73,9 @@ jobs:
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_TEAM_ID: ${{ steps.asc.outputs.team }}
         run: |
+          set -o pipefail
           /usr/libexec/PlistBuddy -c "Add :teamID string $APPLE_TEAM_ID" ios/ci/ExportOptions.plist
           xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Senet.xcarchive" \
             -exportOptionsPlist ios/ci/ExportOptions.plist -exportPath "$RUNNER_TEMP/export" \

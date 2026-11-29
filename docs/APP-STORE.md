@@ -16,8 +16,8 @@ Working branch: `ios`. The live web game (`main`, GitHub Pages) is not touched b
 
 1. **App name.** Plain "Senet" is very likely taken (Senet Deluxe, Senet (AG), Egyptian Senet and others exist). Proposed: **Senet: Face to Face**. Alternatives: Senet Live, Senet with Friends, Senet of the Pharaohs.
 2. **App ID** `net.nathanwolfe.senet`. Permanent after first upload.
-3. **Create the app record** in App Store Connect (Apps > + > New App): platform iOS, the name, primary language English (UK), bundle ID as above, SKU `senet`. Apple's API cannot do this step.
-4. **Add the four secrets** to the senet repository (same values as Word Burn): ASC_KEY_ID, ASC_ISSUER_ID, ASC_PRIVATE_KEY, APPLE_TEAM_ID. The key needs the Admin role.
+3. **Create the app record** (after the first run has registered the app ID, as with Word Burn) in App Store Connect (Apps > + > New App): platform iOS, the name, primary language English (UK), bundle ID as above, SKU `senet`. Apple's API cannot do this step.
+4. **Add the three secrets** to the senet repository, same names and values as Word Burn: ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8. The team ID is looked up from Apple.
 5. **Approve the privacy page** (`docs/privacy.html`, draft, not published) and a contact email for it.
 6. **Cloudflare account** for the video relay (outstanding).
 
