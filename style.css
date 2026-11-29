@@ -43,6 +43,9 @@ h1, .carved { font-family: Cinzel, Georgia, serif; font-weight: 700; }
   border: 2px dashed var(--light-edge); background: rgba(243,227,189,.35); }
 .cell.from.from-dark::before { border-color: var(--dark-edge); background: rgba(23,132,126,.35); }
 .cell.special.from svg { opacity: .35; }
+.cell.from::before { transition: opacity 1.2s ease; }
+.cell.from.fading::before { opacity: 0; }
+.cell.special.from.fading svg { opacity: 1; transition: opacity 1.2s ease; }
 .piece.landed i { animation: landed .7s ease-out; }
 @keyframes landed { 0% { transform: scale(1.35); } 60% { transform: scale(.94); } 100% { transform: none; } }
 .cell .num { position: absolute; left: 4px; top: 2px; font-size: 11px; }

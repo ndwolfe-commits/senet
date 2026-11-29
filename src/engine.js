@@ -203,7 +203,7 @@ export function throwSticks(state, roll = null, R = RULES) {
     if (s.board[bonusFrom] === first && !s.board[bonusTo]) {
       s.board[bonusFrom] = null;
       s.board[bonusTo] = first;
-      s.lastMove = { from: bonusFrom, to: bonusTo };
+      s.lastMove = { from: bonusFrom, to: bonusTo, by: s.turn };
       s.fx.push("move");
     }
     say(s, `${s.names[s.turn]} threw ${r.value} and plays ${cap(first)}. The piece on ${bonusFrom} jumps to ${bonusTo}.`);
@@ -233,7 +233,7 @@ export function applyMove(state, from, R = RULES) {
 
   b[from] = null;
   s.fx = [move.to === "off" ? "off" : move.waters ? "waters" : move.swap ? "swap" : "move"];
-  s.lastMove = { from, to: move.to === "off" ? null : move.waters ? move.finalTo : move.to };
+  s.lastMove = { from, to: move.to === "off" ? null : move.waters ? move.finalTo : move.to, by: s.turn };
   if (move.to === "off") {
     s.off[side] += 1;
     say(s, `${who} took a piece off from ${from}.`);
