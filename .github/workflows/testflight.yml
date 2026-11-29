@@ -42,6 +42,7 @@ jobs:
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
         run: |
+          set -o pipefail
           python3 -m pip install --quiet --user --break-system-packages pyjwt cryptography
           team=$(python3 scripts/asc.py net.nathanwolfe.senet "Senet" | tail -1)
           echo "team=$team" >> "$GITHUB_OUTPUT"
