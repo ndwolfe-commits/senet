@@ -6,12 +6,12 @@
 // ============================================================================
 
 import { RULES, rulesSummary } from "./rules.js";
-import { newGame, throwSticks, applyMove, explainTap, legalMoves, resign } from "./engine.js?v=23";
-import { createNet, newRoomCode } from "./net.js?v=23";
-import { sound } from "./sound.js?v=23";
+import { newGame, throwSticks, applyMove, explainTap, legalMoves, resign } from "./engine.js?v=24";
+import { createNet, newRoomCode } from "./net.js?v=24";
+import { sound } from "./sound.js?v=24";
 import { fireworks } from "./fireworks.js";
-import { chooseMove } from "./ai.js?v=23";
-import { runChecks, insideAnotherApp, deviceLine } from "./check.js?v=23";
+import { chooseMove } from "./ai.js?v=24";
+import { runChecks, insideAnotherApp, deviceLine } from "./check.js?v=24";
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -148,7 +148,7 @@ async function getMedia() {
   catch (e) { app.mediaOff = e && e.name === "NotAllowedError" ? "refused" : "missing"; return null; }
 }
 
-const VERSION = 23;
+const VERSION = 24;
 
 function connect() {
   if (app.net) app.net.close();
@@ -484,7 +484,7 @@ function update() {
 
   for (const [who, key] of [[me, "me"], [op, "them"]]) {
     const side = g.colour[who];
-    $(`#${key}-name`).textContent = g.names[who] + (!twoOnOne() && who === me ? " (you)" : "");
+    $(`#${key}-name`).textContent = g.names[who] + (!twoOnOne() && who === me && g.names[who] !== "You" ? " (you)" : "");
     $(`#${key}-dot`).className = `dot ${side === "dark" ? "dark" : side ? "" : "none"}`;
     $(`#${key}-initial`).textContent = (g.names[who][0] || "?").toUpperCase();
     $(`#off-${key}-label`).textContent = `${g.names[who]} off`;
@@ -504,19 +504,23 @@ function update() {
 
   syncPieces();
 
-  // Show the last move: a faint ring where the piece came from, and one soft
-  // pulse on the piece where it landed.
-  document.querySelectorAll(".cell.from").forEach((el) => el.classList.remove("from", "from-dark"));
+  // Show the other player's last move: a faint ring where the piece came from,
+  // which fades away after a few seconds, and one soft pulse where it landed.
+  // Your own moves get no ring: you know where you moved from.
   const lm = g.lastMove;
-  if (lm && lm.from) {
+  const key = lm ? `${g.rev || 0}:${lm.from}:${lm.to}` : "";
+  if (app.lastPulse !== key) document.querySelectorAll(".cell.from").forEach((el) => el.classList.remove("from", "from-dark", "fading"));
+  if (lm && lm.from && app.lastPulse !== key) {
     const moved = lm.to ? app.pieces.find((p) => p.sq === lm.to) : null;
+    const mine = !twoOnOne() && lm.by === app.me;
     const cell = $(`.cell[data-n="${lm.from}"]`);
-    if (cell && !g.board[lm.from]) {
+    if (cell && !g.board[lm.from] && !mine) {
       cell.classList.add("from");
       if (moved ? moved.side === "dark" : g.colour[g.turn] !== "dark") cell.classList.add("from-dark");
+      clearTimeout(app.ghostTimer);
+      app.ghostTimer = setTimeout(() => cell.classList.add("fading"), 2500);
     }
-    const key = `${g.rev || 0}:${lm.from}:${lm.to}`;
-    if (moved && app.lastPulse !== key) {
+    if (moved) {
       app.lastPulse = key;
       moved.el.classList.remove("landed"); void moved.el.offsetWidth; moved.el.classList.add("landed");
     }

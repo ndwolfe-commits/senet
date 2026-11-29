@@ -6,9 +6,21 @@ function audio() {
     if (!AC) return null;
     ctx = new AC();
   }
-  if (ctx.state === "suspended") ctx.resume();
+  if (ctx.state !== "running") ctx.resume().catch(() => {});
   return ctx;
 }
+
+// iPhones stop the sound when you leave the app ("interrupted"), and sometimes
+// refuse to restart it. On coming back, the next tap makes a fresh one.
+function revive() {
+  if (!ctx || ctx.state === "running") return;
+  const old = ctx;
+  ctx = null;
+  try { old.close(); } catch (e) { /* already gone */ }
+  audio();
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden && ctx) ctx.resume().catch(() => {}); });
+for (const ev of ["pointerdown", "touchend"]) document.addEventListener(ev, revive, { capture: true, passive: true });
 
 function tone(freq, start, length, type = "sine", gain = 0.12, slideTo = null) {
   const a = audio();
