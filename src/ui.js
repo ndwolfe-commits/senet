@@ -6,12 +6,12 @@
 // ============================================================================
 
 import { RULES, rulesSummary } from "./rules.js";
-import { newGame, throwSticks, applyMove, explainTap, legalMoves, resign } from "./engine.js?v=25";
-import { createNet, newRoomCode } from "./net.js?v=25";
-import { sound } from "./sound.js?v=25";
+import { newGame, throwSticks, applyMove, explainTap, legalMoves, resign } from "./engine.js?v=26";
+import { createNet, newRoomCode } from "./net.js?v=26";
+import { sound } from "./sound.js?v=26";
 import { fireworks } from "./fireworks.js";
-import { chooseMove } from "./ai.js?v=25";
-import { runChecks, insideAnotherApp, deviceLine } from "./check.js?v=25";
+import { chooseMove } from "./ai.js?v=26";
+import { runChecks, insideAnotherApp, deviceLine } from "./check.js?v=26";
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -87,6 +87,7 @@ function showHome(note = "") {
       <label class="field">Your name
         <input id="name" maxlength="14" autocomplete="given-name" value="${esc(name)}" placeholder="Your name">
       </label>
+      <p id="name-note"></p>
       <button class="btn gold" data-act="guest">Join the game</button>
       ${facesSwitch()}
       ${outside}
@@ -129,17 +130,31 @@ function showFriend() {
     <label class="field">Your name, so they know who's inviting them
       <input id="name" maxlength="14" autocomplete="given-name" value="${esc(name)}" placeholder="Your name">
     </label>
+    <p id="name-note"></p>
     <button class="btn gold" data-act="host">Send an invite link</button>
     ${facesSwitch()}
     <p>${facesOff() ? "Board only. You can still send typed messages." : "You'll be asked for your camera and microphone so you can see and hear each other."}</p>
     <button class="btn plain" data-act="home">Back</button>`);
 }
 
+// The name typed on this screen, else the one this phone remembers.
+// Only a name actually typed here changes what the phone remembers.
 function myName(fallback) {
   const input = $("#name");
-  const name = ((input && input.value) || "").trim() || fallback;
+  if (!input) return store.get("senet-name") || fallback;
+  const name = input.value.trim() || fallback;
   store.set("senet-name", name === fallback ? "" : name);
   return name;
+}
+
+// Online games need a name, so the other player sees who they're playing.
+function needName(why) {
+  const input = $("#name");
+  if (!input || input.value.trim()) return false;
+  input.focus();
+  const note = $("#name-note");
+  if (note) note.textContent = why;
+  return true;
 }
 
 function showLobby(html) {
@@ -181,7 +196,7 @@ async function getMedia() {
   catch (e) { app.mediaOff = e && e.name === "NotAllowedError" ? "refused" : "missing"; return null; }
 }
 
-const VERSION = 25;
+const VERSION = 26;
 
 function connect() {
   if (app.net) app.net.close();
@@ -244,7 +259,8 @@ async function startHost(resume) {
   app.mode = "host";
   app.solo = null;
   app.me = "A";
-  app.name = myName("Player 1");
+  const kept = resume && savedGame(app.room);
+  app.name = myName((kept && kept.names.A) || "Player 1");
   if (!resume) app.room = newRoomCode();
   try { history.replaceState(null, "", `?room=${app.room}${params.has("novideo") ? "&novideo=1" : ""}`); } catch (e) { /* no address bar inside the app */ }
   app.game = (resume && savedGame(app.room)) || newGame({ A: app.name, B: "Player 2" });
@@ -261,7 +277,8 @@ async function startGuest() {
   app.mode = "guest";
   app.solo = null;
   app.me = "B";
-  app.name = myName("Player 2");
+  const kept = savedGame(app.room);
+  app.name = myName((kept && kept.names.B) || "Player 2");
   showLobby(facesOff() ? "<p>Starting…</p>" : "<p>Getting your camera ready…</p>");
   app.chat = [];
   app.stream = await getMedia();
@@ -911,9 +928,9 @@ function toggleTrack(kind, button) {
 }
 
 const actions = {
-  host: () => startHost(false),
+  host: () => { if (!needName("Type your name first, so your friend knows who's inviting them.")) startHost(false); },
   resume: resumeLast,
-  guest: startGuest,
+  guest: () => { if (!needName("Type your name first, so the other player knows it's you.")) startGuest(); },
   local: startLocal,
   "solo-pick": pickLevel,
   solo: (button) => startSolo(button.dataset.level),

@@ -11,7 +11,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--night)
 button { font-family: inherit; color: inherit; cursor: pointer; }
 h1, .carved { font-family: Cinzel, Georgia, serif; font-weight: 700; }
 #app { position: fixed; inset: 0; display: flex; flex-direction: column;
-  padding: max(10px, env(safe-area-inset-top)) 14px max(10px, env(safe-area-inset-bottom)); gap: 8px;
+  padding: calc(env(safe-area-inset-top) + 14px) 14px max(10px, env(safe-area-inset-bottom)); gap: 8px;
   max-width: 520px; margin: 0 auto; }
 
 /* ---------- home and lobby ---------- */
@@ -186,3 +186,5 @@ input { -webkit-user-select: text; user-select: text; }
 .filmcard .label small { font-family: system-ui, sans-serif; font-weight: 400; font-size: 13px; color: var(--soft); }
 .home .foot { font-size: 13px; }
 button.link { background: none; border: none; color: var(--soft); text-decoration: underline; font-size: 13px; padding: 0; }
+#name-note { color: var(--gold); min-height: 0; }
+#name-note:empty { display: none; }
