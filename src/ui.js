@@ -6,12 +6,12 @@
 // ============================================================================
 
 import { RULES, rulesSummary } from "./rules.js";
-import { newGame, throwSticks, applyMove, explainTap, legalMoves, resign } from "./engine.js?v=24";
-import { createNet, newRoomCode } from "./net.js?v=24";
-import { sound } from "./sound.js?v=24";
+import { newGame, throwSticks, applyMove, explainTap, legalMoves, resign } from "./engine.js?v=25";
+import { createNet, newRoomCode } from "./net.js?v=25";
+import { sound } from "./sound.js?v=25";
 import { fireworks } from "./fireworks.js";
-import { chooseMove } from "./ai.js?v=24";
-import { runChecks, insideAnotherApp, deviceLine } from "./check.js?v=24";
+import { chooseMove } from "./ai.js?v=25";
+import { runChecks, insideAnotherApp, deviceLine } from "./check.js?v=25";
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -75,31 +75,64 @@ function showHome(note = "") {
   const solo = soloGame();
   const soloSaved = !joining && solo && solo.game && solo.game.phase !== "over";
   clearTimeout(app.aiTimer);
+  const outside = otherApp ? `<div class="warnbox">This page is open inside ${otherApp === "an app" ? "another app" : esc(otherApp)}, where the camera often doesn't work. Open it in ${/Android/.test(navigator.userAgent) ? "Chrome" : "Safari"} instead.
+        <div class="row"><button class="btn gold" data-act="open-out">Open in ${/Android/.test(navigator.userAgent) ? "Chrome" : "Safari"}</button><button class="btn plain" data-act="copy-here">Copy link</button></div></div>` : "";
+  app.screen = showHome;
+  if (joining) {
+    root.innerHTML = `
+    <div class="home">
+      <h1>SENET</h1>
+      <p class="lead">You've been invited to a game of Senet.</p>
+      ${filmCard()}
+      <label class="field">Your name
+        <input id="name" maxlength="14" autocomplete="given-name" value="${esc(name)}" placeholder="Your name">
+      </label>
+      <button class="btn gold" data-act="guest">Join the game</button>
+      ${facesSwitch()}
+      ${outside}
+      <p id="home-note">${esc(note)}</p>
+    </div>`;
+    return;
+  }
   root.innerHTML = `
     <div class="home">
       <h1>SENET</h1>
-      <p>${joining ? "You've been invited to a game." : "The game of passing."}</p>
-      <label class="field">Your name
-        <input id="name" maxlength="14" autocomplete="given-name" value="${esc(name)}" placeholder="Nathan">
-      </label>
-      ${joining ? '<button class="btn gold" data-act="guest">Join game</button>' : ""}
-      ${resumable ? `<button class="btn gold" data-act="resume">Continue game with ${esc(opponent)}</button>` : ""}
-      ${!joining ? `<button class="btn ${resumable ? "plain" : "gold"}" data-act="host">Play online: send a link</button>` : ""}
-      ${soloSaved ? `<button class="btn plain" data-act="solo-resume">Continue against the computer</button>` : ""}
-      <div class="row">
-        <button class="btn plain" data-act="solo-pick">Play the computer</button>
-        <button class="btn plain" data-act="local">Two players, one phone</button>
-      </div>
-      <div class="row">
-        <button class="btn plain" data-act="film">How to play: 3-minute film</button>
-        <button class="btn plain" data-act="check">Check my connection</button>
-      </div>
-      ${otherApp ? `<div class="warnbox">This page is open inside ${otherApp === "an app" ? "another app" : esc(otherApp)}, where the camera often doesn't work. Open it in ${/Android/.test(navigator.userAgent) ? "Chrome" : "Safari"} instead.
-        <div class="row"><button class="btn gold" data-act="open-out">Open in ${/Android/.test(navigator.userAgent) ? "Chrome" : "Safari"}</button><button class="btn plain" data-act="copy-here">Copy link</button></div></div>` : ""}
-      <button class="btn plain small" data-act="faces">${facesOff() ? "Faces and voice: off. Board only." : "Faces and voice: on"}</button>
-      <p id="home-note">${esc(note) || (facesOff() ? "Online games will be board only. You can still send typed messages." : "You'll be asked for your camera and microphone so you can see and hear each other.")}</p>
-      <p>Version ${VERSION}</p>
+      <p class="lead">The board game of ancient Egypt,<br>played for five thousand years.</p>
+      ${filmCard()}
+      ${resumable ? `<button class="btn gold" data-act="resume">Continue your game with ${esc(opponent)}</button>` : ""}
+      <button class="btn ${resumable ? "plain" : "gold"} big" data-act="friend">Play a friend<small>Send a link. See and hear each other.</small></button>
+      <button class="btn plain big" data-act="solo-pick">Play the computer<small>${soloSaved ? "Continue your game, or start a new one" : "Easy, medium or hard"}</small></button>
+      <button class="btn plain big" data-act="local">Two players, one phone<small>Pass it back and forth</small></button>
+      ${outside}
+      <p id="home-note">${esc(note)}</p>
+      <p class="foot"><button class="link" data-act="check">Check my connection</button> · Version ${VERSION}</p>
     </div>`;
+}
+
+// The film, offered first: most people have never played.
+function filmCard() {
+  return `<button class="filmcard" data-act="film" aria-label="How to play: 3-minute film">
+    <img src="film-poster.jpg" alt=""><span class="play">▶</span>
+    <span class="label">How to play<small>3-minute film</small></span></button>`;
+}
+
+function facesSwitch() {
+  return `<button class="btn plain small" data-act="faces">${facesOff() ? "Faces and voice: off (board only). Tap to turn on." : "Faces and voice: on. Tap to turn off."}</button>`;
+}
+
+// Playing a friend: only now do we ask for a name.
+function showFriend() {
+  app.screen = showFriend;
+  const name = store.get("senet-name") || "";
+  showLobby(`
+    <p class="lead">Play a friend</p>
+    <label class="field">Your name, so they know who's inviting them
+      <input id="name" maxlength="14" autocomplete="given-name" value="${esc(name)}" placeholder="Your name">
+    </label>
+    <button class="btn gold" data-act="host">Send an invite link</button>
+    ${facesSwitch()}
+    <p>${facesOff() ? "Board only. You can still send typed messages." : "You'll be asked for your camera and microphone so you can see and hear each other."}</p>
+    <button class="btn plain" data-act="home">Back</button>`);
 }
 
 function myName(fallback) {
@@ -148,7 +181,7 @@ async function getMedia() {
   catch (e) { app.mediaOff = e && e.name === "NotAllowedError" ? "refused" : "missing"; return null; }
 }
 
-const VERSION = 24;
+const VERSION = 25;
 
 function connect() {
   if (app.net) app.net.close();
@@ -260,7 +293,10 @@ function startLocal() {
 function pickLevel() {
   clearTimeout(app.aiTimer);
   app.name = $("#name") ? myName("You") : (app.game && app.game.names.A) || "You";
-  showLobby(`<p>How strong should the computer be?</p>
+  const saved = soloGame();
+  const can = saved && saved.game && saved.game.phase !== "over" && !app.inGame;
+  app.screen = pickLevel;
+  showLobby(`${can ? `<button class="btn gold" data-act="solo-resume">Continue your game (${esc(saved.level)})</button><p>Or start a new game:</p>` : `<p class="lead">How strong should the computer be?</p>`}
     <button class="btn plain" data-act="solo" data-level="easy">Easy</button>
     <button class="btn plain" data-act="solo" data-level="medium">Medium</button>
     <button class="btn plain" data-act="solo" data-level="hard">Hard</button>
@@ -897,7 +933,8 @@ const actions = {
   chat: showChat,
   "chat-send": () => sendChat($("#chat-input").value),
   "chat-quick": (button) => sendChat(button.textContent),
-  faces: () => { const name = ($("#name") || {}).value; store.set("senet-faces", facesOff() ? "on" : "off"); if (name) store.set("senet-name", name.trim()); showHome(); },
+  faces: () => { const name = ($("#name") || {}).value; store.set("senet-faces", facesOff() ? "on" : "off"); if (name) store.set("senet-name", name.trim()); (app.screen || showHome)(); },
+  friend: showFriend,
   check: showCheck,
   "copy-check": () => copyText(app.checkText || "Still testing.", $("#check-sum"), "Results copied. Paste them into a message."),
   "copy-here": () => copyText(location.href, $("#home-note"), "Link copied. Paste it into Safari or Chrome."),

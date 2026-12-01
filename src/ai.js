@@ -11,7 +11,7 @@
 // ============================================================================
 
 import { RULES } from "./rules.js";
-import { legalMoves, applyMove, throwSticks, sideToMove, runLength } from "./engine.js?v=24";
+import { legalMoves, applyMove, throwSticks, sideToMove, runLength } from "./engine.js?v=25";
 
 export const LEVELS = ["easy", "medium", "hard"];
 
