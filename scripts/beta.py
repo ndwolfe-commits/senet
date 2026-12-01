@@ -5,6 +5,9 @@ Usage: python3 scripts/beta.py <action>
   setup    create the "Friends" external group if missing and add the latest build to it
   info     write the test information from docs/beta-info.json
   submit   send the latest build to Apple's TestFlight review
+  invite EMAIL FIRST LAST   invite someone to the App Store Connect team (Marketing role, Senet only)
+  family EMAIL              add an accepted team member to the internal "Family" group
+  who EMAIL                 show whether the invitation is pending or accepted
   link     turn on the public link for "Friends" (limit 10) and print it
 Reads ASC_KEY_ID, ASC_ISSUER_ID and ASC_KEY_P8 from the environment.
 """
@@ -125,3 +128,30 @@ elif action == "link":
     r = call("PATCH", f"/betaGroups/{g['id']}", {"data": {"type": "betaGroups", "id": g["id"], "attributes": {
         "publicLinkEnabled": True, "publicLinkLimitEnabled": True, "publicLinkLimit": 10, "feedbackEnabled": True}}})
     print("PUBLIC LINK:", r["data"]["attributes"].get("publicLink"), "limit", r["data"]["attributes"].get("publicLinkLimit"))
+
+elif action == "invite":
+    email, first, last = sys.argv[2], sys.argv[3], sys.argv[4]
+    r = call("POST", "/userInvitations", {"data": {"type": "userInvitations", "attributes": {
+        "email": email, "firstName": first, "lastName": last, "roles": ["MARKETING"],
+        "allAppsVisible": False, "provisioningAllowed": False},
+        "relationships": {"visibleApps": {"data": [{"type": "apps", "id": APP}]}}}})
+    print("INVITED:", email, r["data"]["attributes"].get("expirationDate"))
+
+elif action == "who":
+    email = sys.argv[2]
+    inv = call("GET", f"/userInvitations?filter[email]={email}")["data"]
+    users = call("GET", f"/users?filter[username]={email}")["data"]
+    print("PENDING INVITES:", [i["attributes"] for i in inv])
+    print("USERS:", [u["attributes"] for u in users])
+
+elif action == "family":
+    email = sys.argv[2]
+    fam = next(g for g in groups() if g["attributes"]["isInternalGroup"] and g["attributes"]["name"] == "Family")
+    users = call("GET", f"/users?filter[username]={email}")["data"]
+    if not users:
+        print("NOT YET: no accepted team member with", email); sys.exit(3)
+    u = users[0]["attributes"]
+    r = call("POST", "/betaTesters", {"data": {"type": "betaTesters", "attributes": {
+        "email": email, "firstName": u.get("firstName"), "lastName": u.get("lastName")},
+        "relationships": {"betaGroups": {"data": [{"type": "betaGroups", "id": fam["id"]}]}}}})
+    print("ADDED TO FAMILY:", email, r["data"]["attributes"].get("state"))

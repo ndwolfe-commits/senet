@@ -7,6 +7,10 @@ on:
         description: "status, setup, info, submit or link"
         required: true
         default: status
+      args:
+        description: "extra words, e.g. email first last"
+        required: false
+        default: ""
 jobs:
   beta:
     runs-on: ubuntu-latest
@@ -20,4 +24,4 @@ jobs:
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
         run: |
           python3 -m pip install --quiet pyjwt cryptography
-          python3 scripts/beta.py "${{ inputs.action }}"
+          python3 scripts/beta.py "${{ inputs.action }}" ${{ inputs.args }}
