@@ -172,3 +172,15 @@ input { -webkit-user-select: text; user-select: text; }
 /* ---------- menu ---------- */
 .topbtns { display: flex; gap: 14px; }
 .sheet.menu { justify-content: center; }
+
+/* ---------- first screen ---------- */
+.home .lead { color: var(--text); font-size: 17px; }
+.btn.big { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 64px; }
+.btn.big small { font-family: system-ui, sans-serif; font-weight: 400; letter-spacing: 0; font-size: 13px; opacity: .8; }
+.filmcard { position: relative; border: 1px solid var(--gold); border-radius: 16px; overflow: hidden; padding: 0; background: #000; height: 150px; display: block; width: 100%; }
+.filmcard img { width: 100%; height: 100%; object-fit: cover; opacity: .7; display: block; }
+.filmcard .play { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); width: 56px; height: 56px; border-radius: 50%; background: var(--gold); color: var(--ink); font-size: 22px; display: grid; place-items: center; padding-left: 4px; }
+.filmcard .label { position: absolute; left: 0; right: 0; bottom: 10px; text-align: center; font-family: Cinzel, Georgia, serif; font-weight: 700; color: var(--text); font-size: 18px; text-shadow: 0 1px 3px #000; display: flex; flex-direction: column; }
+.filmcard .label small { font-family: system-ui, sans-serif; font-weight: 400; font-size: 13px; color: var(--soft); }
+.home .foot { font-size: 13px; }
+button.link { background: none; border: none; color: var(--soft); text-decoration: underline; font-size: 13px; padding: 0; }
