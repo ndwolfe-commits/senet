@@ -1,0 +1,13 @@
+{
+  "description": "Senet is the board game found in Tutankhamun's tomb, one of the oldest board games we know. Watch the 3-minute film to learn how to play, then play the computer (easy, medium or hard), pass one phone between two players, or send a friend a link and play online while you see and hear each other.\n\nThis is an early test version. Please tell us anything that is confusing or broken.",
+  "feedbackEmail": "ndwolfe@gmail.com",
+  "whatToTest": "Play a game against the computer, then play a friend online. The online game asks for your camera and microphone so you can see and hear each other. If the video doesn't connect, you can still play and send typed messages.",
+  "review": {
+    "contactFirstName": "Nathan",
+    "contactLastName": "Wolfe",
+    "contactPhone": "+447960679931",
+    "contactEmail": "ndwolfe@gmail.com",
+    "demoAccountRequired": false,
+    "notes": "No sign-in is needed. Play the computer works straight away. To try online play, tap Play a friend, enter a name, tap Send an invite link, and open the link on a second device. The camera and microphone are used only for live video between the two players. Nothing is recorded or stored."
+  }
+}
