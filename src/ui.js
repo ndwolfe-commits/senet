@@ -6,12 +6,12 @@
 // ============================================================================
 
 import { RULES, rulesSummary } from "./rules.js";
-import { newGame, throwSticks, applyMove, explainTap, legalMoves, resign } from "./engine.js?v=26";
-import { createNet, newRoomCode } from "./net.js?v=26";
-import { sound } from "./sound.js?v=26";
+import { newGame, throwSticks, applyMove, explainTap, legalMoves, resign } from "./engine.js?v=27";
+import { createNet, newRoomCode } from "./net.js?v=27";
+import { sound } from "./sound.js?v=27";
 import { fireworks } from "./fireworks.js";
-import { chooseMove } from "./ai.js?v=26";
-import { runChecks, insideAnotherApp, deviceLine } from "./check.js?v=26";
+import { chooseMove } from "./ai.js?v=27";
+import { runChecks, insideAnotherApp, deviceLine } from "./check.js?v=27";
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -196,7 +196,7 @@ async function getMedia() {
   catch (e) { app.mediaOff = e && e.name === "NotAllowedError" ? "refused" : "missing"; return null; }
 }
 
-const VERSION = 26;
+const VERSION = 27;
 
 function connect() {
   if (app.net) app.net.close();
@@ -505,7 +505,7 @@ function headline() {
   }
   if (g.pending) {
     const what = g.pending.leftover ? `Leftover ${g.pending.value}` : `${mine ? "You threw" : "Threw"} ${g.pending.value}`;
-    return [what, mine || local ? "Tap pieces to try them out." : `${turnName} is choosing a move.`];
+    return [what, mine || local ? "The glowing pieces can move. Tap one." : `${turnName} is choosing a move.`];
   }
   return [who, mine || local ? "Throw the sticks." : g.log[g.log.length - 2] || ""];
 }
@@ -581,6 +581,11 @@ function update() {
 
   document.querySelectorAll(".cell.target, .cell.target2").forEach((el) => el.classList.remove("target", "target2"));
   for (const p of app.pieces) p.el.classList.toggle("picked", !!sel && p.sq === sel.from);
+  // After a throw, the pieces that can move glow, so nobody has to guess.
+  const movable = !sel && g.pending && canAct() ? new Set(legalMoves(g).map((m) => m.from)) : new Set();
+  for (const p of app.pieces) p.el.classList.toggle("can", movable.has(p.sq));
+  // A piece covers the square's symbol completely: hide the symbol underneath.
+  document.querySelectorAll(".cell[data-n]").forEach((el) => el.classList.toggle("occupied", !!g.board[+el.dataset.n]));
   if (sel && sel.to !== "off") {
     $(`.cell[data-n="${sel.to}"]`).classList.add("target");
     if (sel.waters) $(`.cell[data-n="${sel.finalTo}"]`).classList.add("target2");
@@ -1023,7 +1028,7 @@ async function checkForUpdate() {
   } catch (e) { /* offline: carry on with this copy */ }
 }
 
-window.__senet = { app, celebrate, gotChat }; // for testing from the browser console
+window.__senet = { app, celebrate, gotChat, update }; // for testing from the browser console
 
 showHome();
 checkForUpdate();
