@@ -38,7 +38,6 @@ h1, .carved { font-family: Cinzel, Georgia, serif; font-weight: 700; }
 .cell { position: relative; border-radius: 4px; background: var(--sand); color: #3b2a1a; border: none; padding: 0;
   display: flex; align-items: center; justify-content: center; min-width: 0; min-height: 0; }
 .cell.red { background: var(--red); color: #fff; }
-.cell.special { box-shadow: inset 0 0 0 3px var(--gold); }
 .cell.from::before { content: ""; position: absolute; height: 62%; aspect-ratio: 1; border-radius: 50%;
   border: 2px dashed var(--light-edge); background: rgba(243,227,189,.35); }
 .cell.from.from-dark::before { border-color: var(--dark-edge); background: rgba(23,132,126,.35); }
@@ -186,3 +185,9 @@ input { -webkit-user-select: text; user-select: text; }
 button.link { background: none; border: none; color: var(--soft); text-decoration: underline; font-size: 13px; padding: 0; }
 #name-note { color: var(--gold); min-height: 0; }
 #name-note:empty { display: none; }
+
+/* v27: special squares show only their symbol (gold now always means "you can do this");
+   the symbol hides under a piece; pieces that can move glow softly. */
+.cell.occupied svg { visibility: hidden; }
+.piece.can i { box-shadow: 0 0 0 3px var(--gold), 0 2px 0 rgba(0,0,0,.35); animation: can 1.6s ease-in-out infinite; }
+@keyframes can { 50% { box-shadow: 0 0 0 3px var(--gold), 0 0 10px 3px rgba(227,179,65,.7); } }
